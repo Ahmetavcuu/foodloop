@@ -29,6 +29,8 @@ fun App(repository: ProductRepository) {
                 products = products,
                 today = today,
                 onAddClick = { screen = Screen.ADD },
+                onConsumed = { p -> scope.launch { repository.markConsumed(p, today) } },
+                onWasted = { p, reason -> scope.launch { repository.markWasted(p, reason, today) } },
                 onDelete = { p -> scope.launch { repository.delete(p) } },
             )
 

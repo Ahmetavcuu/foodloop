@@ -29,4 +29,4 @@ fun remainingText(days: Int): String = when {
 }
 
 fun LocalDate.toTurkish(): String =
-    "${day.toString().padStart(2, '0')}.${month.ordinal.plus(1).toString().padStart(2, '0')}.$year"
+    "${day.toString().padStart(2, '0')}.${(month.ordinal + 1).toString().padStart(2, '0')}.$year"
