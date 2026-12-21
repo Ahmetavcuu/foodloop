@@ -11,6 +11,8 @@ class ProductRepository(
 
     val activeProducts: Flow<List<Product>> = dao.observeActive()
 
+    val allProducts: Flow<List<Product>> = dao.observeAll()
+
     suspend fun add(product: Product) {
         val id = dao.insert(product)
         scheduler.schedule(product.copy(id = id))

@@ -1,14 +1,12 @@
 package com.foodloop.app.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,17 +15,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,17 +32,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.foodloop.app.data.Product
 import com.foodloop.app.data.WasteReason
+import com.foodloop.app.ui.theme.FL
 import kotlinx.datetime.LocalDate
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val ButtonPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+
 @Composable
 fun ProductListScreen(
     products: List<Product>,
     today: LocalDate,
     onAddClick: () -> Unit,
+    onAnalysisClick: () -> Unit,
     onConsumed: (Product) -> Unit,
     onWasted: (Product, WasteReason) -> Unit,
     onDelete: (Product) -> Unit,
@@ -55,22 +55,70 @@ fun ProductListScreen(
     var wasteTarget by remember { mutableStateOf<Product?>(null) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("FoodLoop") }) },
+        containerColor = FL.Page,
+        topBar = {
+            ScreenHeader(
+                title = "FoodLoop",
+                subtitle = today.toTurkishLong(),
+                showLogo = true,
+                action = {
+                    Button(
+                        onClick = onAnalysisClick,
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = FL.White, contentColor = FL.Navy),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+                    ) { Text("Analiz", fontWeight = FontWeight.Medium) }
+                },
+            )
+        },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAddClick) { Text("+ Ürün ekle") }
+            ExtendedFloatingActionButton(
+                onClick = onAddClick,
+                containerColor = FL.Navy,
+                contentColor = FL.White,
+                shape = RoundedCornerShape(16.dp),
+            ) { Text("+  Ürün ekle", fontWeight = FontWeight.Medium) }
         },
     ) { padding ->
         if (products.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("Henüz ürün yok. Aldığın ilk ürünü ekle!")
+            Box(
+                Modifier.fillMaxSize().padding(padding).padding(32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "Mutfağın şimdilik boş",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.3).sp,
+                        color = FL.Ink,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Aldığın ürünleri ekle, son kullanma tarihlerini senin yerine takip edelim.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = FL.Muted,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                item { UrgencySummary(products, today) }
+                item { Summary(products, today) }
+                item {
+                    Text(
+                        "Ürünlerim",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.2).sp,
+                        color = FL.Ink,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                    )
+                }
                 items(products, key = { it.id }) { product ->
                     ProductCard(
                         product = product,
@@ -98,26 +146,24 @@ fun ProductListScreen(
 }
 
 @Composable
-private fun UrgencySummary(products: List<Product>, today: LocalDate) {
+private fun Summary(products: List<Product>, today: LocalDate) {
     val expired = products.count { daysLeft(today, it.expiry) < 0 }
-    val urgent = products.count { daysLeft(today, it.expiry) in 0..3 }
+    val soon = products.count { daysLeft(today, it.expiry) in 0..3 }
 
-    val (text, color) = when {
-        expired > 0 -> "$expired ürünün tarihi geçti, $urgent ürün 3 gün içinde bitiyor" to Urgency.EXPIRED.color
-        urgent > 0 -> "$urgent ürün 3 gün içinde bitiyor, önce bunları tüket" to Urgency.SOON.color
-        else -> "Her şey yolunda, yakında bozulacak ürün yok" to Urgency.SAFE.color
+    SectionCard {
+        Row(Modifier.fillMaxWidth()) {
+            SummaryItem("${products.size}", "Toplam", FL.Ink, Modifier.weight(1f))
+            SummaryItem("$soon", "3 gün içinde", if (soon > 0) FL.Amber else FL.Ink, Modifier.weight(1f))
+            SummaryItem("$expired", "Tarihi geçen", if (expired > 0) FL.Red else FL.Ink, Modifier.weight(1f))
+        }
     }
+}
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.15f)),
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(16.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
+@Composable
+private fun SummaryItem(value: String, label: String, color: Color, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = color)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = FL.Muted)
     }
 }
 
@@ -132,58 +178,45 @@ private fun ProductCard(
     val days = daysLeft(today, product.expiry)
     val urgency = urgencyOf(days)
 
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(
-                Modifier
-                    .width(8.dp)
-                    .fillMaxHeight()
-                    .background(urgency.color)
-            )
-            Column(Modifier.weight(1f).padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+    SectionCard {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                EmojiBadge(categoryEmoji(product.category))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(product.name, style = MaterialTheme.typography.titleMedium, color = FL.Ink)
                     Text(
-                        product.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
+                        "${product.category} · ${product.quantity} adet · ${product.expiry.toTurkish()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FL.Muted,
                     )
-                    UrgencyBadge(urgency)
-                }
-                Text(
-                    "${product.category} • ${product.quantity} adet • SKT: ${product.expiry.toTurkish()}",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text(
-                    remainingText(days),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (urgency == Urgency.WEEK || urgency == Urgency.SAFE) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        urgency.color
-                    },
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = onConsumed, contentPadding = ButtonPadding) { Text("Tükettim") }
-                    OutlinedButton(onClick = onWasteClick, contentPadding = ButtonPadding) { Text("Çöpe attım") }
-                    TextButton(onClick = onDelete, contentPadding = ButtonPadding) { Text("Sil") }
                 }
             }
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusPill(remainingText(days), urgency.color)
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onDelete, contentPadding = ButtonPadding) {
+                    Text("Sil", color = FL.Muted)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onConsumed,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = FL.Navy, contentColor = FL.White),
+                    contentPadding = ButtonPadding,
+                ) { Text("Tükettim") }
+                OutlinedButton(
+                    onClick = onWasteClick,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, FL.Line),
+                    contentPadding = ButtonPadding,
+                ) { Text("Çöpe attım", color = FL.Ink) }
+            }
         }
-    }
-}
-
-private val ButtonPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-
-@Composable
-private fun UrgencyBadge(urgency: Urgency) {
-    val textColor = if (urgency == Urgency.WEEK) Color.Black else Color.White
-    Box(
-        Modifier
-            .background(urgency.color, RoundedCornerShape(12.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-    ) {
-        Text(urgency.label, color = textColor, style = MaterialTheme.typography.labelSmall)
     }
 }

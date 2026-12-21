@@ -1,13 +1,14 @@
 package com.foodloop.app.ui
 
 import androidx.compose.ui.graphics.Color
+import com.foodloop.app.ui.theme.FL
 
 enum class Urgency(val color: Color, val label: String) {
-    EXPIRED(Color(0xFFB71C1C), "Tarihi geçti"),
-    CRITICAL(Color(0xFFE53935), "Acil"),
-    SOON(Color(0xFFFB8C00), "Yakında"),
-    WEEK(Color(0xFFFDD835), "Bu hafta"),
-    SAFE(Color(0xFF43A047), "Güvende"),
+    EXPIRED(FL.Red, "Tarihi geçti"),
+    CRITICAL(FL.Red, "Acil"),
+    SOON(FL.Amber, "Yakında"),
+    WEEK(FL.Yellow, "Bu hafta"),
+    SAFE(FL.Green, "Güvende"),
 }
 
 fun urgencyOf(daysLeft: Int): Urgency = when {
