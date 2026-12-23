@@ -10,9 +10,9 @@ import java.util.concurrent.TimeUnit
 
 class AndroidReminderScheduler(private val context: Context) : ReminderScheduler {
 
-    override fun schedule(product: Product) {
+    override fun schedule(product: Product, premium: Boolean) {
         val workManager = WorkManager.getInstance(context)
-        remindersFor(product).forEach { reminder ->
+        remindersFor(product, premium).forEach { reminder ->
             val request = OneTimeWorkRequestBuilder<ReminderWorker>()
                 .setInitialDelay(reminder.delayMillis, TimeUnit.MILLISECONDS)
                 .setInputData(

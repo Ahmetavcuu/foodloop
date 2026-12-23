@@ -19,8 +19,8 @@ class IosReminderScheduler : ReminderScheduler {
         ) { _, _ -> }
     }
 
-    override fun schedule(product: Product) {
-        remindersFor(product).forEach { reminder ->
+    override fun schedule(product: Product, premium: Boolean) {
+        remindersFor(product, premium).forEach { reminder ->
             val content = UNMutableNotificationContent()
             content.setTitle(reminder.title)
             content.setBody(reminder.body)

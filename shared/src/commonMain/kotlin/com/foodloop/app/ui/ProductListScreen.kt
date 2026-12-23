@@ -1,6 +1,7 @@
 package com.foodloop.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foodloop.app.data.Product
 import com.foodloop.app.data.WasteReason
+import com.foodloop.app.premium.FREE_PRODUCT_LIMIT
 import com.foodloop.app.ui.theme.FL
 import kotlinx.datetime.LocalDate
 
@@ -46,8 +48,11 @@ private val ButtonPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
 fun ProductListScreen(
     products: List<Product>,
     today: LocalDate,
+    premium: Boolean,
     onAddClick: () -> Unit,
     onAnalysisClick: () -> Unit,
+    onShoppingClick: () -> Unit,
+    onPremiumClick: () -> Unit,
     onConsumed: (Product) -> Unit,
     onWasted: (Product, WasteReason) -> Unit,
     onDelete: (Product) -> Unit,
@@ -100,6 +105,8 @@ fun ProductListScreen(
                         color = FL.Muted,
                         textAlign = TextAlign.Center,
                     )
+                    Spacer(Modifier.height(24.dp))
+                    QuickActions(premium, onShoppingClick, onPremiumClick)
                 }
             }
         } else {
@@ -109,15 +116,28 @@ fun ProductListScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item { Summary(products, today) }
+                item { QuickActions(premium, onShoppingClick, onPremiumClick) }
                 item {
-                    Text(
-                        "Ürünlerim",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = (-0.2).sp,
-                        color = FL.Ink,
+                    Row(
                         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "Ürünlerim",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.2).sp,
+                            color = FL.Ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (!premium) {
+                            Text(
+                                "${products.size} / $FREE_PRODUCT_LIMIT",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (products.size >= FREE_PRODUCT_LIMIT) FL.Red else FL.Muted,
+                            )
+                        }
+                    }
                 }
                 items(products, key = { it.id }) { product ->
                     ProductCard(
@@ -142,6 +162,36 @@ fun ProductListScreen(
             },
             onDismiss = { wasteTarget = null },
         )
+    }
+}
+
+@Composable
+private fun QuickActions(
+    premium: Boolean,
+    onShoppingClick: () -> Unit,
+    onPremiumClick: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionCard(modifier = Modifier.weight(1f).clickable(onClick = onShoppingClick)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🛒", fontSize = 22.sp)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Alışveriş", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, color = FL.Ink)
+                    Text(if (premium) "Önerileri gör" else "🔒 Premium", style = MaterialTheme.typography.labelSmall, color = FL.Muted)
+                }
+            }
+        }
+        SectionCard(modifier = Modifier.weight(1f).clickable(onClick = onPremiumClick)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("⭐", fontSize = 22.sp)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Premium", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, color = FL.Ink)
+                    Text(if (premium) "Aktif" else "Özellikleri gör", style = MaterialTheme.typography.labelSmall, color = if (premium) FL.Green else FL.Muted)
+                }
+            }
+        }
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +40,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.foodloop.app.data.CATEGORIES
 import com.foodloop.app.data.Product
+import com.foodloop.app.scan.parseExpiryDate
+import com.foodloop.app.scan.rememberExpiryScanner
 import com.foodloop.app.ui.theme.FL
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -48,14 +51,27 @@ import kotlinx.datetime.plus
 @Composable
 fun AddProductScreen(
     today: LocalDate,
+    premium: Boolean,
     onSave: (Product) -> Unit,
     onBack: () -> Unit,
+    onPremiumRequired: () -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(CATEGORIES.first()) }
     var quantityText by remember { mutableStateOf("1") }
     var expiryDate by remember { mutableStateOf<LocalDate?>(null) }
     var showPicker by remember { mutableStateOf(false) }
+    var scanMessage by remember { mutableStateOf<String?>(null) }
+
+    val scanner = rememberExpiryScanner { text ->
+        val found = text?.let { parseExpiryDate(it, today) }
+        scanMessage = when {
+            text == null -> null
+            found == null -> "Fotoğrafta tarih bulunamadı. Tarihi takvimden seç ya da daha yakından çek."
+            else -> "Tarih fotoğraftan okundu: ${found.toTurkish()}. Doğru değilse takvimden düzelt."
+        }
+        if (found != null) expiryDate = found
+    }
 
     val quantity = quantityText.toIntOrNull() ?: 0
     val canSave = name.isNotBlank() && quantity > 0 && expiryDate != null
@@ -124,6 +140,25 @@ fun AddProductScreen(
             )
 
             SectionLabel("Son kullanma tarihi")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { if (premium) scanner.takePhoto() else onPremiumRequired() },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = fieldShape,
+                    border = BorderStroke(1.dp, FL.Line),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = FL.White),
+                ) { Text(if (premium) "📷  Fotoğraf çek" else "🔒  Fotoğraf çek", color = FL.Navy) }
+                OutlinedButton(
+                    onClick = { if (premium) scanner.pickPhoto() else onPremiumRequired() },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = fieldShape,
+                    border = BorderStroke(1.dp, FL.Line),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = FL.White),
+                ) { Text(if (premium) "🖼️  Galeriden seç" else "🔒  Galeriden seç", color = FL.Navy) }
+            }
+            scanMessage?.let { message ->
+                Text(message, style = MaterialTheme.typography.bodySmall, color = FL.Muted)
+            }
             OutlinedButton(
                 onClick = { showPicker = true },
                 modifier = Modifier.fillMaxWidth().height(52.dp),

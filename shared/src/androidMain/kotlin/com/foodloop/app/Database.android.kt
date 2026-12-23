@@ -6,6 +6,7 @@ import androidx.room.RoomDatabase
 import com.foodloop.app.data.AppDatabase
 import com.foodloop.app.data.ProductRepository
 import com.foodloop.app.data.getRoomDatabase
+import com.foodloop.app.premium.AndroidPremiumStore
 import com.foodloop.app.reminder.AndroidReminderScheduler
 
 fun getDatabaseBuilder(context: Context): RoomDatabase.Builder<AppDatabase> {
@@ -30,4 +31,5 @@ fun createRepository(context: Context): ProductRepository =
     ProductRepository(
         dao = DatabaseProvider.get(context).productDao(),
         scheduler = AndroidReminderScheduler(context.applicationContext),
+        premiumStore = AndroidPremiumStore(context.applicationContext),
     )
